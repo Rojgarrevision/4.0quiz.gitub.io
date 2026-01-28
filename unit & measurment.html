@@ -1,0 +1,370 @@
+﻿<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSC Exam Interface - Unit and Measurement</title>
+    <style>
+        :root {
+            --ssc-blue: #283593;
+            --ssc-light-blue: #e8eaf6;
+            --correct-green: #4caf50;
+            --wrong-red: #f44336;
+            --palette-attempted: #2196f3;
+            --palette-current: #ffeb3b;
+            --palette-unvisited: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            background-color: #f4f4f4;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Header Styles */
+        header {
+            background-color: var(--ssc-blue);
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .header-titles h1 { margin: 0; font-size: 18px; }
+        .header-titles h2 { margin: 0; font-size: 14px; font-weight: normal; opacity: 0.9; }
+
+        #timer {
+            font-size: 20px;
+            font-weight: bold;
+            background: rgba(255,255,255,0.2);
+            padding: 5px 15px;
+            border-radius: 4px;
+        }
+
+        /* Main Layout */
+        main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Question Area */
+        .question-container {
+            flex: 3;
+            padding: 20px;
+            background: white;
+            overflow-y: auto;
+            border-right: 2px solid #ddd;
+        }
+
+        .question-box {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .q-text {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .option {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .option:hover { background-color: #f9f9f9; }
+
+        .option.correct { background-color: var(--correct-green) !important; color: white; border-color: #388e3c; }
+        .option.wrong { background-color: var(--wrong-red) !important; color: white; border-color: #d32f2f; }
+        .option.disabled { pointer-events: none; }
+
+        /* Sidebar Palette */
+        .sidebar {
+            flex: 1;
+            background: var(--ssc-light-blue);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .palette-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .q-num {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #999;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            background: var(--palette-unvisited);
+        }
+
+        .q-num.current { background: var(--palette-current); font-weight: bold; border-color: #000; }
+        .q-num.attempted { background: var(--palette-attempted); color: white; border-color: #0d47a1; }
+
+        /* Footer Buttons */
+        .controls {
+            padding: 15px 20px;
+            background: #eee;
+            display: flex;
+            justify-content: space-between;
+            border-top: 1px solid #ccc;
+        }
+
+        button {
+            padding: 10px 25px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            background-color: var(--ssc-blue);
+            color: white;
+        }
+
+        button:disabled { background-color: #999; cursor: not-allowed; }
+
+        /* Results Screen */
+        #result-screen {
+            display: none;
+            text-align: center;
+            padding: 50px;
+        }
+
+        .telegram-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: #2196f3;
+            text-decoration: none;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-titles">
+        <h1>Unit And Measurment</h1>
+        <h2>Quiz By Rojgar Revision</h2>
+    </div>
+    <div id="timer">60:00</div>
+</header>
+
+<main id="quiz-app">
+    <div class="question-container" id="question-view">
+        <div class="question-box">
+            <div id="q-header" style="color: #666; margin-bottom: 10px;">Question <span id="current-idx">1</span> of 55</div>
+            <div class="q-text" id="question-text">Loading question...</div>
+            <div class="options-list" id="options-container"></div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <h3>Question Palette</h3>
+        <div class="palette-grid" id="palette"></div>
+        <div style="font-size: 12px; margin-top: auto;">
+            <p><span style="display:inline-block; width:12px; height:12px; background:white; border:1px solid #999"></span> Not Visited</p>
+            <p><span style="display:inline-block; width:12px; height:12px; background:#ffeb3b; border:1px solid #999"></span> Current</p>
+            <p><span style="display:inline-block; width:12px; height:12px; background:#2196f3; border:1px solid #999"></span> Attempted</p>
+        </div>
+    </div>
+</main>
+
+<div id="result-screen">
+    <h1>Quiz Completed!</h1>
+    <h2 id="score-display"></h2>
+    <a href="https://t.me/rojgarrevisionhindi" class="telegram-link" target="_blank">For More Quiz Join Telegram</a>
+</div>
+
+<div class="controls" id="control-bar">
+    <button id="prev-btn" onclick="prevQuestion()">Previous</button>
+    <button id="next-btn" onclick="nextQuestion()">Next</button>
+    <button id="submit-btn" style="background: #e91e63;" onclick="showResults()">Submit Quiz</button>
+</div>
+
+<script>
+    const questions = [
+        { q: "एक माइक्रो मीटर किसके बराबर है ?", a: "10^-6m", options: ["10^-6m", "10^6m", "10^-3m", "10^3m"], correct: 0 },
+        { q: "विद्युत आवेश का एस आई (SI) मात्रक क्या है ?", a: "कूलॉम", options: ["वोल्ट", "कूलॉम", "केल्विन", "किलोग्राम"], correct: 1 },
+        { q: "विस्थापन की SI इकाई क्या है?", a: "मीटर", options: ["मीटर", "किलोमीटर", "सेंटीमीटर", "मीटर प्रति सेकेण्ड"], correct: 0 },
+        { q: "निम्नलिखित में से किन भौतिक मात्राओं की इकाई एक समान है ?", a: "कार्य और ऊर्जा", options: ["कार्य और ऊर्जा", "बल और दाब", "बल और संवेग", "बल और कार्य"], correct: 0 },
+        { q: "प्रकाश वर्ष निम्नलिखित में से किसकी इकाई है ?", a: "दूरी", options: ["समय", "दूरी", "प्रकाश की गति", "प्रकाश की तीव्रता"], correct: 1 },
+        { q: "प्रतिरोध की S.I इकाई है-", a: "ओम", options: ["कूलम्ब", "ओम", "जूल", "न्यूटन"], correct: 1 },
+        { q: "S.I. प्रणाली में प्रतिबल की माप इकाई है-", a: "N/m^2", options: ["kg/cm^2", "N", "N/m^2", "Watt"], correct: 2 },
+        { q: "विद्युत धारा का एस. आई. मात्रक क्या है ?", a: "एम्पियर", options: ["एम्पियर", "कूलॉम", "जूल", "वॉट"], correct: 0 },
+        { q: "शक्ति की इकाई को क्या कहा जाता है-", a: "वॉट", options: ["वॉट", "जूल", "न्यूटन", "पास्कल"], correct: 0 },
+        { q: "दवाव की एस. आई. (SI) इकाई क्या है ?", a: "न्यूटन प्रति वर्ग मीटर", options: ["न्यूटन प्रति वर्ग सेंटीमीटर", "न्यूटन वर्ग सेंटीमीटर", "न्यूटन प्रति वर्ग मीटर", "न्यूटन वर्ग मीटर"], correct: 2 },
+        { q: "पृथ्वी से लेकर सूर्य तक की अनुमानित दूरी की लंबाई की यूनिट है-", a: "एस्ट्रोनॉमिकल यूनिट", options: ["लाइट इयर्स", "एस्ट्रोनॉमिकल यूनिट", "केल्विन", "जूल"], correct: 1 },
+        { q: "बल (Force) की SI युनिट क्या है?", a: "न्यूटन", options: ["केल्विन", "न्यूटन", "पास्कल", "वॉट"], correct: 1 },
+        { q: "Nm^2 kg^-2 की इकाई क्या है?", a: "गुरुत्वाकर्षण के सार्वभौमिक नियतांक", options: ["दबाव", "संवेग", "त्वरण", "गुरुत्वाकर्षण के सार्वभौमिक नियतांक"], correct: 3 },
+        { q: "प्रतिरोधकता की SI इकाई है-", a: "Ohm-m", options: ["Ohm-m", "Joule", "Ampere", "Ohm"], correct: 0 },
+        { q: "निम्न में से किन दो भौतिक राशियों की इकाई एक ही है ?", a: "बल और उत्क्षेप बल", options: ["दाब और बल", "बल और उत्क्षेप बल", "बल और गति", "बल और चाल"], correct: 1 },
+        { q: "ms^-2 निम्नलिखित में से किसकी SI इकाई है ?", a: "त्वरण", options: ["वेग", "गति", "बल", "त्वरण"], correct: 3 },
+        { q: "किसकी SI इकाई न्यूटन है?", a: "वजन और बल", options: ["वजन और त्वरण", "वजन और बल", "वजन और द्रव्यमान", "वजन और संवेग"], correct: 1 },
+        { q: "निम्न में से कौन सी तापमान की SI इकाई है ?", a: "केल्विन", options: ["डिग्री", "सेल्सियस", "फॉरेनहाइट", "केल्विन"], correct: 3 },
+        { q: "दी गयी भौतिक राशियों में से क्या सापेक्ष राशि नहीं है ?", a: "समय", options: ["समय", "त्वरण", "वेग", "दूरी"], correct: 0 },
+        { q: "1 एटमॉस्फियर =", a: "1.01 x 10^5 Pa", options: ["1.01 x 10^5 Pa", "10.1 x 10^5 Pa", "1.01 x 10^6 Pa", "10.1 x 10^6 Pa"], correct: 0 },
+        { q: "कार्य का मात्रक है-", a: "जूल", options: ["वॉट", "जूल", "न्यूटन", "पास्कल"], correct: 1 },
+        { q: "निम्नलिखित में कौन सा मात्रक सुमेलित नहीं है ?", a: "डॉबसन-ऊष्मा", options: ["डेसीबल-ध्वनि", "अश्व शक्ति-शक्ति", "समुद्री मील-दूरी", "डॉबसन-ऊष्मा"], correct: 3 },
+        { q: "भार की S.I. ईकाई क्या है-", a: "न्यूटन", options: ["किलोग्राम", "न्यूटन", "ग्राम", "डाइन"], correct: 1 },
+        { q: "संवेग की इकाई क्या है ?", a: "Kg m s^-1", options: ["Kg m s^2", "Kg m s^-1", "Kg m s", "Kg m s^-2"], correct: 1 },
+        { q: "उद्योग में शक्ति की इकाई है-", a: "अश्व शक्ति", options: ["किलोवॉट", "वॉट", "जूल", "अश्व शक्ति"], correct: 3 },
+        { q: "निम्नलिखित में से किसकी कोई इकाई नहीं है ?", a: "सापेक्षिक घनत्व", options: ["घनत्व", "सापेक्षिक घनत्व", "विस्थापन", "दाब"], correct: 1 },
+        { q: "प्रदीप्ति (Illumination) का माप किसका उपयोग करके की जाती है ?", a: "लक्स मीटर", options: ["मिलीवोल्टमीटर", "स्ट्रोबोस्कॉप", "लक्स मीटर", "pH मीटर"], correct: 2 },
+        { q: "एक नैनोमीटर क्या है-", a: "10^-9 मीटर", options: ["10^-10 मीटर", "10^-9 मीटर", "10^-11 मीटर", "10^-8 मीटर"], correct: 1 },
+        { q: "केल्विन पैमाने पर मानक कक्षीय तापमान कितना होता है?", a: "98 K", options: ["98 K", "198 K", "273 K", "373 K"], correct: 0 },
+        { q: "पारसेक (Parsec) ईकाई है-", a: "दूरी की", options: ["दूरी की", "चन्द माह की", "प्रकाश की चमक की", "कोई नहीं"], correct: 0 },
+        { q: "कोणीय विस्थापन का मात्रक है-", a: "रेडियन", options: ["रेडियन", "स्टेरेडियन", "मीटर", "सेंटीमीटर"], correct: 0 },
+        { q: "एक पारसेक किसके बराबर है ?", a: "3.26 प्रकाश वर्ष", options: ["3.38 प्रकाश वर्ष", "3.18 प्रकाश वर्ष", "3.33 प्रकाश वर्ष", "3.26 प्रकाश वर्ष"], correct: 3 },
+        { q: "एक पिकोमीटर के बराबर है-", a: "10^-12 m", options: ["10^-11 m", "10^12 m", "10^-12 m", "10^11 m"], correct: 2 },
+        { q: "1 जूल =", a: "1N x 1m", options: ["1N x 1m", "1W x 1m", "1N x 1cm", "1Pa x 1m"], correct: 0 },
+        { q: "पास्कल (Pa) इकाई है-", a: "दाब की", options: ["आर्द्रता की", "दाब की", "वर्षा की", "तापमान की"], correct: 1 },
+        { q: "कैंडेला मात्रक है-", a: "ज्योति तीव्रता का", options: ["ज्योति फ्लक्स", "ज्योति प्रभाव", "ज्योति दाब", "ज्योति तीव्रता"], correct: 3 },
+        { q: "त्वरण का मात्रक क्या है? (Match selection)", a: "3", options: ["1", "2", "3", "4"], correct: 2 },
+        { q: "निम्नलिखित में से कौन-सी शक्ति की इकाई नहीं है?", a: "किलोवाट घंटा", options: ["जूल/सेकंड", "किलोवाट घंटा", "अश्व शक्ति", "वॉट"], correct: 1 },
+        { q: "निम्नलिखित में से कौन-सी ऊष्मीय ऊर्जा की इकाई नहीं है?", a: "किलोवॉट", options: ["किलोवॉट", "कैलोरी", "वाट सेकंड", "जूल"], correct: 0 },
+        { q: "प्रेरित विभवांतर की S.I इकाई है-", a: "V (वोल्ट)", options: ["V", "A", "mA", "mV"], correct: 0 },
+        { q: "प्रतिरोधकता की S.I इकाई है-", a: "ohm m", options: ["ohm/m", "mho", "ohm m", "ohm"], correct: 2 },
+        { q: "किस भौतिक राशि का मात्रक वोल्ट/एम्पियर होता है?", a: "प्रतिरोध", options: ["प्रतिरोध", "धारा", "कार्य", "आवेश"], correct: 0 },
+        { q: "प्रतिरोध का मात्रक होता है-", a: "ओम", options: ["ओम", "कुलॉम", "एम्पियर", "वोल्ट"], correct: 0 },
+        { q: "आवर्धन की इकाई क्या है-", a: "इसकी कोई इकाई नहीं है", options: ["सेमी", "डायोप्टर", "इसकी कोई इकाई नहीं है", "न्यूटन"], correct: 2 },
+        { q: "विद्युत शक्ति का एस. आई. (SI) मात्रक होता है-", a: "वाट", options: ["न्यूटन", "कैलोरी", "जूल", "वाट"], correct: 3 },
+        { q: "लेंस की क्षमता का SI मात्रक क्या है?", a: "डायोप्टर", options: ["मीटर", "डायोप्टर", "जूल", "न्यूटन"], correct: 1 },
+        { q: "फोकस दूरी की S.I इकाई क्या है?", a: "मीटर", options: ["मीटर", "सेंटीमीटर", "millimeter", "decimeter"], correct: 0 },
+        { q: "विद्युत ऊर्जा का वाणिज्यिक मात्रक है-", a: "किलोवाट घंटा", options: ["कैलोरी", "जूल", "वाट", "किलोवाट घंटा"], correct: 3 },
+        { q: "निम्न में से कौन-सा एक SI मात्रक नहीं है?", a: "कैलोरी", options: ["कैलोरी", "एम्पीयर", "न्यूटन", "ओम"], correct: 0 },
+        { q: "लंबाई की SI इकाई है-", a: "मीटर", options: ["मील", "इंच", "फीट", "मीटर"], correct: 3 },
+        { q: "त्वरण का मात्रक निम्न में से कौन-सा है?", a: "m/s^2", options: ["m/s^2", "sqm/s", "m/s", "ft/s"], correct: 0 },
+        { q: "रेडियोधर्मिता की एसआई (SI) इकाई क्या है?", a: "बेकुरल", options: ["बेकुरल", "क्यूरी", "फैराडे", "रदरफोर्ड"], correct: 0 },
+        { q: "निम्न में से किसे 'जूल' (Joules) में मापा जाता है?", a: "ऊर्जा", options: ["ऊर्जा", "वेग", "बल", "शक्ति"], correct: 0 },
+        { q: "चुंबकीय फ्लक्स की एसआई (SI) इकाई क्या है?", a: "वेबर", options: ["फैरड", "हेनरी", "पास्कल", "वेबर"], correct: 3 },
+        { q: "न्यूटन किसके मापन की इकाई है?", a: "बल", options: ["शक्ति", "बल", "दाब", "प्रतिरोध"], correct: 1 }
+    ];
+
+    let currentQuestion = 0;
+    let scores = 0;
+    let userAnswers = new Array(questions.length).fill(null);
+    let timeLeft = 3600; // 60 minutes
+
+    // Initialize Palette
+    const palette = document.getElementById('palette');
+    questions.forEach((_, i) => {
+        const btn = document.createElement('div');
+        btn.className = 'q-num';
+        btn.innerText = i + 1;
+        btn.id = `pal-${i}`;
+        btn.onclick = () => jumpTo(i);
+        palette.appendChild(btn);
+    });
+
+    function loadQuestion() {
+        const q = questions[currentQuestion];
+        document.getElementById('current-idx').innerText = currentQuestion + 1;
+        document.getElementById('question-text').innerText = q.q;
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        q.options.forEach((opt, i) => {
+            const div = document.createElement('div');
+            div.className = 'option';
+            div.innerText = `${String.fromCharCode(65 + i)}. ${opt}`;
+            
+            // If already answered
+            if (userAnswers[currentQuestion] !== null) {
+                div.classList.add('disabled');
+                if (i === q.correct) div.classList.add('correct');
+                if (i === userAnswers[currentQuestion] && i !== q.correct) div.classList.add('wrong');
+            } else {
+                div.onclick = () => selectOption(i);
+            }
+            container.appendChild(div);
+        });
+
+        // Update Palette Colors
+        document.querySelectorAll('.q-num').forEach(el => el.classList.remove('current'));
+        document.getElementById(`pal-${currentQuestion}`).classList.add('current');
+        
+        // Control Buttons
+        document.getElementById('prev-btn').disabled = currentQuestion === 0;
+        document.getElementById('next-btn').style.display = currentQuestion === questions.length - 1 ? 'none' : 'block';
+    }
+
+    function selectOption(idx) {
+        userAnswers[currentQuestion] = idx;
+        const q = questions[currentQuestion];
+        
+        if (idx === q.correct) scores++;
+        
+        // Mark attempted in palette
+        document.getElementById(`pal-${currentQuestion}`).classList.add('attempted');
+        loadQuestion();
+    }
+
+    function nextQuestion() {
+        if (currentQuestion < questions.length - 1) {
+            currentQuestion++;
+            loadQuestion();
+        }
+    }
+
+    function prevQuestion() {
+        if (currentQuestion > 0) {
+            currentQuestion--;
+            loadQuestion();
+        }
+    }
+
+    function jumpTo(i) {
+        currentQuestion = i;
+        loadQuestion();
+    }
+
+    // Timer Logic
+    const timerEl = document.getElementById('timer');
+    setInterval(() => {
+        if (timeLeft <= 0) showResults();
+        timeLeft--;
+        const mins = Math.floor(timeLeft / 60);
+        const secs = timeLeft % 60;
+        timerEl.innerText = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    }, 1000);
+
+    function showResults() {
+        document.getElementById('quiz-app').style.display = 'none';
+        document.getElementById('control-bar').style.display = 'none';
+        const res = document.getElementById('result-screen');
+        res.style.display = 'block';
+        document.getElementById('score-display').innerText = `Your Score: ${scores} / ${questions.length}`;
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
